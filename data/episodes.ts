@@ -36,7 +36,7 @@ export const episodes: Episode[] = [
     number: 5,
     title: "LOOK &amp; FEEL RADIO 005",
     guest: "Rahmi",
-    date: "2026-12-02",
+    date: "2026-11-23",
     duration: "63:28",
     description: "",
     audioUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/LOOK%20%26%20FEEL%20RADIO%20005.mp3",
