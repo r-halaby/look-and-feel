@@ -42,7 +42,7 @@ export const episodes: Episode[] = [
     audioUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/LOOK%20%26%20FEEL%20RADIO%20005.mp3",
     coverImage: "/covers/ep-005-16x9.png",
     hoverImage: "/covers/ep-005-4x5.png",
-    videoUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/looknfeel_005.mp4",
+    videoUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/looknfeel_005_web.mp4",
   },
   {
     id: "ep-004",
