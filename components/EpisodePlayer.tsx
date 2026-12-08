@@ -47,22 +47,83 @@ function buildList(tracks?: Track[], chapters?: Chapter[]): ListItem[] {
   return items.sort((a, b) => a.timeSec - b.timeSec);
 }
 
-// Shared seek bar with a tall touch target
+// Shared seek bar with a tall touch target and a draggable playhead
 function SeekBar({
   progress,
   onSeek,
+  duration = 0,
   color = "black",
 }: {
   progress: number;
-  onSeek: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onSeek: (fraction: number) => void;
+  duration?: number;
   color?: "black" | "white";
 }) {
-  const track = color === "white" ? "bg-white/20" : "bg-black";
+  const barRef = useRef<HTMLDivElement>(null);
+  // Position under the pointer while dragging; kept after release until the
+  // media reports the new time, so the playhead doesn't snap back mid-seek.
+  const [dragFraction, setDragFraction] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!dragging) setDragFraction(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress]);
+  const track = color === "white" ? "bg-white/20" : "bg-black/20";
   const fill = color === "white" ? "bg-white" : "bg-black";
+  const shown = dragFraction ?? progress;
+
+  const fractionAt = (clientX: number) => {
+    const el = barRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
+    setDragFraction(fractionAt(e.clientX));
+  };
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    setDragFraction(fractionAt(e.clientX));
+  };
+  const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging) return;
+    const f = fractionAt(e.clientX);
+    setDragging(false);
+    setDragFraction(f);
+    onSeek(f);
+  };
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = duration ? 10 / duration : 0.01; // 10 seconds
+    if (e.key === "ArrowRight") { e.preventDefault(); onSeek(Math.min(1, progress + step)); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); onSeek(Math.max(0, progress - step)); }
+  };
+
   return (
-    <div className="flex-1 relative cursor-pointer py-3 -my-3" onClick={onSeek}>
+    <div
+      ref={barRef}
+      role="slider"
+      tabIndex={0}
+      aria-label="Seek"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(duration)}
+      aria-valuenow={Math.round(shown * duration)}
+      className="group flex-1 relative cursor-pointer py-3 -my-3 touch-none select-none outline-none"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => { setDragging(false); setDragFraction(null); }}
+      onKeyDown={onKeyDown}
+    >
       <div className={`h-px ${track} relative`}>
-        <div className={`absolute left-0 top-0 h-full ${fill}`} style={{ width: `${progress * 100}%` }} />
+        <div className={`absolute left-0 top-0 h-full ${fill}`} style={{ width: `${shown * 100}%` }} />
+        <div
+          className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${fill} transition-transform group-hover:scale-125 group-focus-visible:scale-125 ${dragging ? "scale-125" : ""}`}
+          style={{ left: `${shown * 100}%` }}
+        />
       </div>
     </div>
   );
@@ -172,11 +233,13 @@ function VideoView({ episode }: { episode: Episode }) {
     v.currentTime = seconds;
   };
 
-  const seekFromBar = (e: React.MouseEvent<HTMLDivElement>) => {
+  // A seek made before the media knows its length is applied once it does.
+  const pendingSeek = useRef<number | null>(null);
+  const seekFromBar = (fraction: number) => {
     const v = videoRef.current;
-    if (!v || !v.duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    seekTo(((e.clientX - rect.left) / rect.width) * v.duration);
+    if (!v) return;
+    if (!v.duration) { pendingSeek.current = fraction; return; }
+    seekTo(fraction * v.duration);
   };
 
   const fmt = (s: number) =>
@@ -216,7 +279,13 @@ function VideoView({ episode }: { episode: Episode }) {
         if (v.duration) setProgress(v.currentTime / v.duration);
       }}
       onLoadedMetadata={() => {
-        if (videoRef.current) setDuration(videoRef.current.duration);
+        const v = videoRef.current;
+        if (!v) return;
+        setDuration(v.duration);
+        if (pendingSeek.current !== null) {
+          v.currentTime = pendingSeek.current * v.duration;
+          pendingSeek.current = null;
+        }
       }}
       onEnded={() => setPlaying(false)}
     />
@@ -242,7 +311,7 @@ function VideoView({ episode }: { episode: Episode }) {
             <span className="text-[11px] tracking-[0.1em] text-black tabular-nums shrink-0">
               {fmt(currentTime)}
             </span>
-            <SeekBar progress={progress} onSeek={seekFromBar} color="black" />
+            <SeekBar progress={progress} onSeek={seekFromBar} duration={duration} color="black" />
             <span className="text-[11px] tracking-[0.1em] text-black tabular-nums shrink-0">
               {duration > 0 ? fmt(duration) : "--:--"}
             </span>
@@ -304,7 +373,7 @@ function VideoView({ episode }: { episode: Episode }) {
             <span className="text-[11px] tracking-[0.1em] text-black tabular-nums shrink-0">
               {fmt(currentTime)}
             </span>
-            <SeekBar progress={progress} onSeek={seekFromBar} color="black" />
+            <SeekBar progress={progress} onSeek={seekFromBar} duration={duration} color="black" />
             <span className="text-[11px] tracking-[0.1em] text-black tabular-nums shrink-0">
               {duration > 0 ? fmt(duration) : "--:--"}
             </span>
@@ -361,7 +430,7 @@ function VideoView({ episode }: { episode: Episode }) {
               <span className="text-[11px] tracking-[0.1em] text-black tabular-nums w-10">
                 {fmt(currentTime)}
               </span>
-              <SeekBar progress={progress} onSeek={seekFromBar} color="black" />
+              <SeekBar progress={progress} onSeek={seekFromBar} duration={duration} color="black" />
               <span className="text-[11px] tracking-[0.1em] text-black tabular-nums w-10 text-right">
                 {duration > 0 ? fmt(duration) : "--:--"}
               </span>
@@ -408,11 +477,13 @@ function AudioView({ episode }: { episode: Episode }) {
     a.currentTime = seconds;
   };
 
-  const seekFromBar = (e: React.MouseEvent<HTMLDivElement>) => {
+  // A seek made before the media knows its length is applied once it does.
+  const pendingSeek = useRef<number | null>(null);
+  const seekFromBar = (fraction: number) => {
     const a = audioRef.current;
-    if (!a || !a.duration) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    seekTo(((e.clientX - rect.left) / rect.width) * a.duration);
+    if (!a) return;
+    if (!a.duration) { pendingSeek.current = fraction; return; }
+    seekTo(fraction * a.duration);
   };
 
   const fmt = (s: number) =>
@@ -439,7 +510,13 @@ function AudioView({ episode }: { episode: Episode }) {
         if (a.duration) setProgress(a.currentTime / a.duration);
       }}
       onLoadedMetadata={() => {
-        if (audioRef.current) setDuration(audioRef.current.duration);
+        const a = audioRef.current;
+        if (!a) return;
+        setDuration(a.duration);
+        if (pendingSeek.current !== null) {
+          a.currentTime = pendingSeek.current * a.duration;
+          pendingSeek.current = null;
+        }
       }}
       onEnded={() => setPlaying(false)}
       preload="metadata"
@@ -470,7 +547,7 @@ function AudioView({ episode }: { episode: Episode }) {
               <span className="text-[11px] tracking-[0.1em] text-white/35 tabular-nums shrink-0">
                 {fmt(currentTime)}
               </span>
-              <SeekBar progress={progress} onSeek={seekFromBar} color="white" />
+              <SeekBar progress={progress} onSeek={seekFromBar} duration={duration} color="white" />
               <span className="text-[11px] tracking-[0.1em] text-white/35 tabular-nums shrink-0">
                 {duration > 0 ? fmt(duration) : "--:--"}
               </span>
@@ -549,7 +626,7 @@ function AudioView({ episode }: { episode: Episode }) {
                 <span className="text-[11px] tracking-[0.1em] text-black tabular-nums w-10">
                   {fmt(currentTime)}
                 </span>
-                <SeekBar progress={progress} onSeek={seekFromBar} color="black" />
+                <SeekBar progress={progress} onSeek={seekFromBar} duration={duration} color="black" />
                 <span className="text-[11px] tracking-[0.1em] text-black tabular-nums w-10 text-right">
                   {duration > 0 ? fmt(duration) : "--:--"}
                 </span>
