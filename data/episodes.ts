@@ -25,6 +25,7 @@ export type Episode = {
   coverImage?: string;   // 16:9, used in the audio/video player
   hoverImage?: string;   // 4:5, used for the index table hover thumbnail
   videoUrl?: string;
+  videoPoster?: string; // still shown on the Video tab before playback
   photos?: string[];
   tracks?: Track[];
   chapters?: Chapter[];
@@ -43,6 +44,7 @@ export const episodes: Episode[] = [
     coverImage: "/covers/ep-005-16x9.png",
     hoverImage: "/covers/ep-005-4x5.png",
     videoUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/looknfeel_005_web.mp4",
+    videoPoster: "/covers/ep-005-video-poster.jpg",
     tracks: [
       { time: "0:00",  title: "Moments Brighter Than The Sun",                  artist: "Rory Green",                       album: "Moments Brighter Than The Sun" },
       { time: "5:31",  title: "Free Blues",                                     artist: "Immanuel Wilkins" },

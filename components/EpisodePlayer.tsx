@@ -200,6 +200,7 @@ function VideoView({ episode }: { episode: Episode }) {
     <video
       ref={videoRef}
       src={episode.videoUrl}
+      poster={episode.videoPoster}
       className="w-full h-full object-cover"
       playsInline
       onTimeUpdate={() => {
