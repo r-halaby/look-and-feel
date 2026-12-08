@@ -60,7 +60,14 @@ function SeekBar({
   color?: "black" | "white";
 }) {
   const barRef = useRef<HTMLDivElement>(null);
+  // Position under the pointer while dragging; kept after release until the
+  // media reports the new time, so the playhead doesn't snap back mid-seek.
   const [dragFraction, setDragFraction] = useState<number | null>(null);
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!dragging) setDragFraction(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [progress]);
   const track = color === "white" ? "bg-white/20" : "bg-black/20";
   const fill = color === "white" ? "bg-white" : "bg-black";
   const shown = dragFraction ?? progress;
@@ -75,16 +82,19 @@ function SeekBar({
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    setDragging(true);
     setDragFraction(fractionAt(e.clientX));
   };
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragFraction === null) return;
+    if (!dragging) return;
     setDragFraction(fractionAt(e.clientX));
   };
   const onPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragFraction === null) return;
-    onSeek(fractionAt(e.clientX));
-    setDragFraction(null);
+    if (!dragging) return;
+    const f = fractionAt(e.clientX);
+    setDragging(false);
+    setDragFraction(f);
+    onSeek(f);
   };
   const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const step = duration ? 10 / duration : 0.01; // 10 seconds
@@ -105,13 +115,13 @@ function SeekBar({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onPointerCancel={() => setDragFraction(null)}
+      onPointerCancel={() => { setDragging(false); setDragFraction(null); }}
       onKeyDown={onKeyDown}
     >
       <div className={`h-px ${track} relative`}>
         <div className={`absolute left-0 top-0 h-full ${fill}`} style={{ width: `${shown * 100}%` }} />
         <div
-          className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${fill} transition-transform group-hover:scale-125 group-focus-visible:scale-125 ${dragFraction !== null ? "scale-125" : ""}`}
+          className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ${fill} transition-transform group-hover:scale-125 group-focus-visible:scale-125 ${dragging ? "scale-125" : ""}`}
           style={{ left: `${shown * 100}%` }}
         />
       </div>
