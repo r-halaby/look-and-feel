@@ -233,9 +233,12 @@ function VideoView({ episode }: { episode: Episode }) {
     v.currentTime = seconds;
   };
 
+  // A seek made before the media knows its length is applied once it does.
+  const pendingSeek = useRef<number | null>(null);
   const seekFromBar = (fraction: number) => {
     const v = videoRef.current;
-    if (!v || !v.duration) return;
+    if (!v) return;
+    if (!v.duration) { pendingSeek.current = fraction; return; }
     seekTo(fraction * v.duration);
   };
 
@@ -276,7 +279,13 @@ function VideoView({ episode }: { episode: Episode }) {
         if (v.duration) setProgress(v.currentTime / v.duration);
       }}
       onLoadedMetadata={() => {
-        if (videoRef.current) setDuration(videoRef.current.duration);
+        const v = videoRef.current;
+        if (!v) return;
+        setDuration(v.duration);
+        if (pendingSeek.current !== null) {
+          v.currentTime = pendingSeek.current * v.duration;
+          pendingSeek.current = null;
+        }
       }}
       onEnded={() => setPlaying(false)}
     />
@@ -468,9 +477,12 @@ function AudioView({ episode }: { episode: Episode }) {
     a.currentTime = seconds;
   };
 
+  // A seek made before the media knows its length is applied once it does.
+  const pendingSeek = useRef<number | null>(null);
   const seekFromBar = (fraction: number) => {
     const a = audioRef.current;
-    if (!a || !a.duration) return;
+    if (!a) return;
+    if (!a.duration) { pendingSeek.current = fraction; return; }
     seekTo(fraction * a.duration);
   };
 
@@ -498,7 +510,13 @@ function AudioView({ episode }: { episode: Episode }) {
         if (a.duration) setProgress(a.currentTime / a.duration);
       }}
       onLoadedMetadata={() => {
-        if (audioRef.current) setDuration(audioRef.current.duration);
+        const a = audioRef.current;
+        if (!a) return;
+        setDuration(a.duration);
+        if (pendingSeek.current !== null) {
+          a.currentTime = pendingSeek.current * a.duration;
+          pendingSeek.current = null;
+        }
       }}
       onEnded={() => setPlaying(false)}
       preload="metadata"
