@@ -33,6 +33,19 @@ export type Episode = {
 
 export const episodes: Episode[] = [
   {
+    id: "ep-006",
+    number: 6,
+    title: "LOOK &amp; FEEL RADIO 006",
+    guest: "Rahmi",
+    date: "2026-12-23",
+    duration: "86:58",
+    description: "",
+    audioUrl: "https://lbgavdwobkucivgs.public.blob.vercel-storage.com/LOOK%20%26%20FEEL%20RADIO%20006.mp3",
+    coverImage: "/covers/ep-006-16x9.png",
+    hoverImage: "/covers/ep-006-4x5.png",
+    tracks: [],
+  },
+  {
     id: "ep-005",
     number: 5,
     title: "LOOK &amp; FEEL RADIO 005",
