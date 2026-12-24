@@ -6,6 +6,7 @@ export const SHOW_END_MINUTE_ET = 30;
 // One-off overrides — add an entry whenever the show moves to a different date
 export const overrides: Array<{ date: string; note?: string }> = [
   { date: "2026-11-24", note: "Thanksgiving week — moved to Tuesday" },
+  { date: "2027-01-27", note: "Next show after ep. 006 (aired December 23)" },
 ];
 
 // Stream URL — paste the URL from browser DevTools during your next live show
