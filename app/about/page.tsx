@@ -19,8 +19,8 @@ export default function AboutPage() {
             between sound and design.
           </p>
           <p className="text-sm leading-relaxed text-muted mb-12">
-            Hosted by Rahmi Halaby. Airs on Rodeo Radio every third Wednesday
-            at 10&nbsp;AM ET.
+            Hosted by Rahmi Halaby. Airs on Rodeo Radio the last Wednesday of
+            every month at 10&nbsp;AM ET.
           </p>
           <div className="space-y-3 text-[11px] tracking-[0.2em] uppercase">
             <div>
