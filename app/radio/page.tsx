@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { episodes } from "@/data/episodes";
+import { getNextAirDate } from "@/data/schedule";
 import { AudioPlayer } from "@/components/AudioPlayer";
 import { Footer } from "@/components/Footer";
 
@@ -7,24 +8,6 @@ export const metadata = {
   title: "Radio — Look & Feel",
   description: "Episodes of Look & Feel, on air at Rodeo Radio.",
 };
-
-function getNextAirDate(): Date {
-  function thirdWednesday(year: number, month: number): Date {
-    const first = new Date(Date.UTC(year, month, 1));
-    const daysUntilWed = (3 - first.getUTCDay() + 7) % 7;
-    return new Date(Date.UTC(year, month, 1 + daysUntilWed + 14));
-  }
-
-  const now = new Date();
-  const todayUTC = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const thisMonth = thirdWednesday(now.getUTCFullYear(), now.getUTCMonth());
-
-  if (thisMonth.getTime() >= todayUTC) return thisMonth;
-
-  const nm = now.getUTCMonth() === 11 ? 0 : now.getUTCMonth() + 1;
-  const ny = now.getUTCMonth() === 11 ? now.getUTCFullYear() + 1 : now.getUTCFullYear();
-  return thirdWednesday(ny, nm);
-}
 
 function formatDate(iso: string) {
   const date = new Date(iso + "T12:00:00Z");
